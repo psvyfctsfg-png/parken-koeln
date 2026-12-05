@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Parken Köln live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, schnell lesbar im Auto. IDEA: ein Parkleitschild am Straßenrand.
+   PICTURE: Liste als LED-Tafeln. COLOUR: Nachtblau, Grün/Gelb/Rot wie die Schilder. TYPE: Barlow Condensed. */
+:root{--bg:#0b1220;--panel:#121c30;--line:#24324d;--ink:#eef3fb;--mute:#93a3bf;--g:#3ddc84;--y:#ffc83d;--r:#ff5a5a;--x:#5d6b85;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(4vw,14px) 10px}
+h1{font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0;display:flex;align-items:center;gap:10px}
+.p{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:7px;background:#1f5fd6;color:#fff;font-size:24px}
+.stat{color:var(--mute);font-size:14px;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--x);display:inline-block;margin-right:5px}
+.dot.ok{background:var(--g);animation:pulse 2s infinite}.dot.err{background:var(--r)}
+@keyframes pulse{50%{opacity:.35}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctl select,.ctl button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+.ctl button{cursor:pointer}.ctl button:focus-visible,.ctl select:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ctl label{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:15px}
+main{padding:12px max(4vw,14px) 40px;max-width:900px;margin:0 auto}
+.list{display:grid;gap:10px}
+.sign{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--x);border-radius:12px;padding:12px 14px}
+.sign.g{border-left-color:var(--g)}.sign.y{border-left-color:var(--y)}.sign.r{border-left-color:var(--r)}
+.nm{font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.meta{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.num{grid-row:1/3;grid-column:2;text-align:right;font:700 40px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.g .num{color:var(--g)}.y .num{color:var(--y)}.r .num{color:var(--r)}.x .num{color:var(--x);font-size:20px}
+.num small{display:block;font:500 13px Barlow,sans-serif;color:var(--mute)}
+.tr{font-size:22px;margin-left:4px}
+.nav{grid-column:1/-1;display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.nav a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:9px;background:#1b2942;color:var(--ink);text-decoration:none;font-size:15px}
+.msg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--mute)}
+.msg b{color:var(--ink)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--mute);font-size:13px;margin:14px 0 6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+footer{color:var(--mute);font-size:13px;margin-top:22px}footer a{color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="p">P</span>Parken Köln live</h1>
+  <div class="stat"><span><span class="dot" id="dot"></span><span id="st">Lade Daten …</span></span><span id="sum"></span></div>
+  <div class="ctl">
+    <select id="ziel" aria-label="Ziel">
+      <option value="50.9408,6.9583">Weihnachtsmarkt am Dom</option>
+      <option value="50.9375,6.9598">Heimat der Heinzel (Altermarkt/Heumarkt)</option>
+      <option value="50.9360,6.9475">Markt der Engel (Neumarkt)</option>
+      <option value="50.9367,6.9395">Nikolausdorf (Rudolfplatz)</option>
+      <option value="50.9322,6.9640">Hafen-Weihnachtsmarkt (Schokoladenmuseum)</option>
+      <option value="50.9425,6.9330">Stadtgarten</option>
+      <option value="gps">Mein Standort</option>
+    </select>
+    <select id="sort" aria-label="Sortierung">
+      <option value="dist">Nächstes zuerst</option>
+      <option value="free">Meiste freie Plätze</option>
+    </select>
+    <button id="rf" type="button">↻ Aktualisieren</button>
+    <label><input type="checkbox" id="all"> auch ohne Daten</label>
+  </div>
+</header>
+<main>
+  <div class="list" id="list"><div class="msg">Verbinde mit dem Parkleitsystem der Stadt Köln …</div></div>
+  <div class="leg"><span><i style="background:var(--g)"></i>über 100 frei</span><span><i style="background:var(--y)"></i>30–100</span><span><i style="background:var(--r)"></i>unter 30</span><span>▲ füllt sich · ▼ leert sich · ● gleich</span></div>
+  <footer>Daten: Stadt Köln, Amt für Verkehrsmanagement, über <a href="https://offenedaten-koeln.de/dataset/parkhausbelegung">Offene Daten Köln</a> (Datenlizenz Deutschland – Zero 2.0). Die Stadt aktualisiert etwa alle 5–10 Minuten; diese Seite lädt alle 2 Minuten neu. Entfernungen sind Luftlinie.</footer>
+</main>
+<script>
+{
+const SRC='https://www.stadt-koeln.de/externe-dienste/open-data/parking.php';
+const ROUTES=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data=[],gps=null,lastRoute=0,timer;
+try{const s=JSON.parse(localStorage.getItem('pk')||'{}');if(s.ziel)$('ziel').value=s.ziel;if(s.sort)$('sort').value=s.sort;$('all').checked=!!s.all}catch(e){}
+const save=()=>{try{localStorage.setItem('pk',JSON.stringify({ziel:$('ziel').value,sort:$('sort').value,all:$('all').checked}))}catch(e){}};
+
+async function get(url){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),9000);
+  try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return JSON.parse(await r.text())}
+  finally{clearTimeout(t)}
+}
+async function load(){
+  $('st').textContent='Lade Daten …';
+  const order=[lastRoute,...ROUTES.keys()].filter((v,i,a)=>a.indexOf(v)===i);
+  for(const i of order){
+    try{
+      const j=await get(ROUTES[i](SRC+'?t='+Date.now()));
+      if(!j||!Array.isArray(j.features))throw new Error('Format');
+      lastRoute=i;
+      data=j.features.map(f=>{const a=f.attributes||f.properties||{},g=f.geometry||{};
+        const lon=+(g.x??(g.coordinates||[])[0]),lat=+(g.y??(g.coordinates||[])[1]);
+        return{id:a.identifier,name:a.parkhaus||a.identifier,free:+a.kapazitaet,trend:+a.tendenz,lat,lon}})
+        .filter(p=>!/^W_/.test(p.id||''));
+      $('dot').className='dot ok';
+      $('st').textContent='Stand '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr'+(i?' · über Proxy':'');
+      render();return;
+    }catch(e){}
+  }
+  $('dot').className='dot err';$('st').textContent='Keine Verbindung';
+  if(!data.length)$('list').innerHTML='<div class="msg"><b>Die Live-Daten konnten nicht geladen werden.</b><br>Prüfe die Internetverbindung und tippe auf „Aktualisieren“. Alternativ zeigt die Stadt Köln die Belegung auch auf <a style="color:var(--ink)" href="https://www.stadt-koeln.de/leben-in-koeln/verkehr/parken/parkhaeuser/">stadt-koeln.de</a>.</div>';
+}
+function km(a,b,c,d){const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function target(){const v=$('ziel').value;if(v==='gps')return gps;const[a,b]=v.split(',').map(Number);return{lat:a,lon:b}}
+function render(){
+  const t=target();
+  let rows=data.map(p=>({...p,d:(t&&isFinite(p.lat))?km(t.lat,t.lon,p.lat,p.lon):null}));
+  if(!$('all').checked)rows=rows.filter(p=>p.free>=0);
+  const s=$('sort').value;
+  rows.sort((a,b)=>s==='free'?(b.free-a.free):((a.d??99)-(b.d??99)));
+  const tot=data.filter(p=>p.free>0).reduce((n,p)=>n+p.free,0);
+  $('sum').textContent=tot?tot.toLocaleString('de-DE')+' freie Plätze gesamt':'';
+  if(!rows.length){$('list').innerHTML='<div class="msg">Gerade melden keine Parkhäuser Daten.</div>';return}
+  $('list').innerHTML=rows.map(p=>{
+    const c=p.free<0?'x':p.free>100?'g':p.free>=30?'y':'r';
+    const tr=p.trend===1?'▲':p.trend===2?'▼':p.trend===0?'●':'';
+    const trt=p.trend===1?'füllt sich':p.trend===2?'leert sich':p.trend===0?'unverändert':'';
+    const d=p.d==null?'':(p.d<1?Math.round(p.d*1000)+' m':p.d.toFixed(1).replace('.',',')+' km')+' zum Ziel';
+    const walk=p.d==null?'':' · ca. '+Math.max(1,Math.round(p.d*1.3/0.08))+' Min. zu Fuß';
+    const q=isFinite(p.lat)?p.lat+','+p.lon:encodeURIComponent('Parkhaus '+p.name+' Köln');
+    return `<div class="sign ${c}">
+      <div class="nm">${esc(p.name)}</div>
+      <div class="num">${p.free<0?'keine Daten':esc(p.free)+'<span class="tr" title="'+trt+'">'+tr+'</span><small>frei</small>'}</div>
+      <div class="meta"><span>${esc(d)}${p.d!=null&&p.d<2.5?esc(walk):''}</span>${trt?'<span>'+trt+'</span>':''}</div>
+      <div class="nav"><a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving">Google Maps</a><a href="https://maps.apple.com/?daddr=${q}&dirflg=d">Apple Karten</a></div>
+    </div>`}).join('');
+}
+function useGps(){
+  if(!navigator.geolocation){$('st').textContent='Standort nicht verfügbar';return}
+  navigator.geolocation.getCurrentPosition(p=>{gps={lat:p.coords.latitude,lon:p.coords.longitude};render()},()=>{$('st').textContent='Standort abgelehnt – wähle ein Ziel';},{enableHighAccuracy:true,timeout:10000});
+}
+$('ziel').addEventListener('change',()=>{save();if($('ziel').value==='gps')useGps();render()});
+$('sort').addEventListener('change',()=>{save();render()});
+$('all').addEventListener('change',()=>{save();render()});
+$('rf').addEventListener('click',load);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+if($('ziel').value==='gps')useGps();
+load();timer=setInterval(load,120000);
+}
+</script>
+</body>
+</html>
